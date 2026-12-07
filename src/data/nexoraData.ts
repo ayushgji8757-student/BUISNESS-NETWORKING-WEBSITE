@@ -1,23 +1,47 @@
 import {
   ActivityItem,
+  AppSettings,
+  BusinessEvent,
   BusinessProfile,
   ChatConversation,
   FeedPost,
+  IncomingRequest,
   JobListing,
   NewsItem,
   NotificationItem,
+  UserProfile,
 } from '../types/nexora';
 
-export const CURRENT_USER = {
+export const INITIAL_USER: UserProfile = {
   id: 'user-aarav',
   name: 'Aarav Mehta',
   designation: 'Senior Product Strategist · FinTech & SaaS',
   company: 'FinStack Global',
   location: 'Bengaluru, India',
+  bio: 'Product strategist focused on enterprise treasury platforms, developer-first B2B SaaS growth, and cross-border payment rails across India and APAC. Mentor for early-stage fintech founders.',
+  skills: [
+    'Product Strategy',
+    'FinTech Payments',
+    'Enterprise SaaS',
+    'GTM Execution',
+    'Pricing Architecture',
+  ],
   avatarUrl: '/src/assets/images/avatar_user_main_1795806810363.jpg',
   initials: 'AM',
   avatarTone: 'bg-blue-700 text-white',
   baseConnections: 24,
+  openToCollaborate: true,
+  openStatusLabel: 'Open to Advisory & Product Partnerships',
+};
+
+export const CURRENT_USER = INITIAL_USER;
+
+export const INITIAL_SETTINGS: AppSettings = {
+  profileVisibility: 'Public',
+  jobAlerts: true,
+  eventReminders: true,
+  weeklyDigest: true,
+  showActivityStatus: true,
 };
 
 export const INITIAL_PROFILES: BusinessProfile[] = [
@@ -314,6 +338,35 @@ export const INITIAL_PROFILES: BusinessProfile[] = [
   },
 ];
 
+export const INITIAL_INCOMING_REQUESTS: IncomingRequest[] = [
+  {
+    id: 'req-devika',
+    name: 'Devika Rao',
+    designation: 'Head of Enterprise Alliances',
+    company: 'CloudBridge APAC',
+    location: 'Chennai, India',
+    industry: 'Tech & SaaS',
+    initials: 'DR',
+    avatarTone: 'bg-indigo-600 text-white',
+    mutualConnections: 7,
+    note: 'Hi Aarav, enjoyed your FinTech product strategy breakdown—would love to connect ahead of the SaaS Summit.',
+    sentAt: '4h ago',
+  },
+  {
+    id: 'req-arjun',
+    name: 'Arjun Chatterjee',
+    designation: 'Director of Corporate Finance',
+    company: 'NovaGrid Energy',
+    location: 'Mumbai, India',
+    industry: 'Finance',
+    initials: 'AC',
+    avatarTone: 'bg-slate-700 text-white',
+    mutualConnections: 4,
+    note: 'Exploring automated cross-border treasury vendors for our 2027 expansion—let us connect on NEXORA.',
+    sentAt: '1d ago',
+  },
+];
+
 export const INITIAL_POSTS: FeedPost[] = [
   {
     id: 'post-1',
@@ -330,6 +383,7 @@ export const INITIAL_POSTS: FeedPost[] = [
     imageCaption: 'Quarterly leadership review from our new regional headquarters',
     likes: 148,
     likedByMe: false,
+    savedByMe: true,
     shares: 26,
     comments: [
       {
@@ -368,6 +422,7 @@ export const INITIAL_POSTS: FeedPost[] = [
     imageCaption: 'Cross-functional leadership roundtable on scaling global R&D hubs',
     likes: 94,
     likedByMe: true,
+    savedByMe: false,
     shares: 15,
     comments: [
       {
@@ -394,8 +449,17 @@ export const INITIAL_POSTS: FeedPost[] = [
       'Just published our Q4 briefing on Unified Lending Interface (ULI) readiness for mid-market NBFCs. Teams that treat consent-driven data pipelines as a core product advantage—rather than a compliance checkbox—are cutting SMB loan underwriting cycles from 6 days down to under 25 minutes.',
     articleTitle: '2026 Enterprise Guide to Unified Lending & Open Banking Compliance',
     articleSource: 'Meridian Financial Insights · 6 min read',
+    poll: {
+      question: 'Which enterprise operating model is working best for your product teams in 2026?',
+      options: [
+        { id: 'opt-1', label: 'Hybrid (3 days in office)', votes: 46 },
+        { id: 'opt-2', label: 'Remote-first with quarterly offsites', votes: 31 },
+        { id: 'opt-3', label: 'Full on-site collaboration', votes: 14 },
+      ],
+    },
     likes: 67,
     likedByMe: false,
+    savedByMe: false,
     shares: 19,
     comments: [],
   },
@@ -484,6 +548,7 @@ export const INITIAL_JOBS: JobListing[] = [
     location: 'Bengaluru, Karnataka',
     workMode: 'Hybrid',
     salaryRange: '₹28 – 38 LPA',
+    minSalaryLpa: 28,
     experience: '5–8 yrs',
     postedAt: '1d ago',
     department: 'Product Management',
@@ -504,6 +569,7 @@ export const INITIAL_JOBS: JobListing[] = [
     location: 'Hyderabad, Telangana',
     workMode: 'Hybrid',
     salaryRange: '₹32 – 44 LPA',
+    minSalaryLpa: 32,
     experience: '7–10 yrs',
     postedAt: '2d ago',
     department: 'Engineering',
@@ -524,6 +590,7 @@ export const INITIAL_JOBS: JobListing[] = [
     location: 'Mumbai, Maharashtra',
     workMode: 'On-site',
     salaryRange: '₹24 – 34 LPA',
+    minSalaryLpa: 24,
     experience: '4–7 yrs',
     postedAt: '3d ago',
     department: 'Advisory & Strategy',
@@ -544,6 +611,7 @@ export const INITIAL_JOBS: JobListing[] = [
     location: 'Gurugram, Haryana',
     workMode: 'Hybrid',
     salaryRange: '₹18 – 26 LPA',
+    minSalaryLpa: 18,
     experience: '4–6 yrs',
     postedAt: '4d ago',
     department: 'Growth & Demand',
@@ -564,6 +632,7 @@ export const INITIAL_JOBS: JobListing[] = [
     location: 'Pune, Maharashtra (Remote Eligible)',
     workMode: 'Remote',
     salaryRange: '₹22 – 30 LPA',
+    minSalaryLpa: 22,
     experience: '3–6 yrs',
     postedAt: '5d ago',
     department: 'Cloud Infrastructure',
@@ -579,6 +648,69 @@ export const INITIAL_JOBS: JobListing[] = [
   },
 ];
 
+export const INITIAL_EVENTS: BusinessEvent[] = [
+  {
+    id: 'evt-1',
+    title: 'India B2B SaaS & FinTech Leadership Summit 2026',
+    organizer: 'NEXORA Executive Forum',
+    date: 'Dec 18, 2026',
+    time: '09:30 AM – 05:00 PM IST',
+    location: 'JW Marriott, Bengaluru',
+    format: 'In-Person',
+    topic: 'FinTech & SaaS',
+    attendees: 284,
+    rsvped: true,
+    speaker: 'Ananya Deshmukh (CEO, VeloxPay) & Neha Agarwal (Apex Horizon)',
+    description:
+      'Full-day executive conference examining enterprise GTM expansion from India to US/EMEA, real-time cross-border treasury rails, and Series B unit economics.',
+  },
+  {
+    id: 'evt-2',
+    title: 'Open Banking & ULI Regulatory Architecture Briefing',
+    organizer: 'Meridian Advisory Partners',
+    date: 'Dec 22, 2026',
+    time: '04:00 PM – 05:30 PM IST',
+    location: 'Live Interactive Webinar',
+    format: 'Virtual',
+    topic: 'Finance & Compliance',
+    attendees: 162,
+    rsvped: false,
+    speaker: 'Rohan Kulkarni (Principal FinTech Consultant)',
+    description:
+      'Practical technical walkthrough of consent-driven credit pipelines, ISO 20022 readiness, and automated compliance reporting for NBFC and banking product leaders.',
+  },
+  {
+    id: 'evt-3',
+    title: 'Scaling Global R&D Capability Centers Roundtable',
+    organizer: 'Northstar Cloud Systems',
+    date: 'Jan 09, 2027',
+    time: '06:00 PM – 08:30 PM IST',
+    location: 'HITEC City Atrium, Hyderabad',
+    format: 'In-Person',
+    topic: 'Executive Leadership',
+    attendees: 96,
+    rsvped: false,
+    speaker: 'Claire Thornton (Global HR Director) & Meera Krishnan (VP Product)',
+    description:
+      'Invite-only networking mixer and fireside panel for engineering VPs, product directors, and talent leaders designing high-retention hybrid organizations.',
+  },
+  {
+    id: 'evt-4',
+    title: 'Account-Based Enterprise Pipeline Playbook Workshop',
+    organizer: 'PulseCraft Digital Agency',
+    date: 'Jan 15, 2027',
+    time: '03:00 PM – 04:30 PM IST',
+    location: 'Virtual Executive Workshop',
+    format: 'Virtual',
+    topic: 'B2B Marketing',
+    attendees: 138,
+    rsvped: false,
+    speaker: 'Vikramaditya Nair (Managing Partner)',
+    description:
+      'Hands-on session covering multi-touch revenue attribution, CXO content distribution, and aligning sales and marketing teams for $100K+ ACV deals.',
+  },
+];
+
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif-1',
@@ -590,18 +722,26 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'notif-2',
-    title: 'New role matches your profile',
-    detail: 'Senior Product Manager — Treasury & Payments at VeloxPay (₹28 – 38 LPA).',
-    timestamp: '5h ago',
+    title: '2 new connection invitations waiting',
+    detail: 'Devika Rao (CloudBridge APAC) and Arjun Chatterjee want to connect.',
+    timestamp: '4h ago',
     unread: true,
-    targetTab: 'jobs',
+    targetTab: 'network',
   },
   {
     id: 'notif-3',
+    title: 'Upcoming Summit: B2B SaaS & FinTech Forum',
+    detail: 'Your RSVP for Dec 18 in Bengaluru is confirmed.',
+    timestamp: '6h ago',
+    unread: true,
+    targetTab: 'events',
+  },
+  {
+    id: 'notif-4',
     title: 'Vikramaditya Nair sent you a message',
     detail: '“Would love to catch up at the B2B SaaS Summit next Thursday.”',
     timestamp: '1d ago',
-    unread: true,
+    unread: false,
     targetTab: 'messaging',
   },
 ];

@@ -2,20 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Briefcase,
+  Calendar,
   Home,
   LayoutGrid,
   Menu,
   MessageSquare,
   PlusSquare,
   Search,
+  Settings,
   ShieldCheck,
+  User,
   Users,
   X,
 } from 'lucide-react';
-import { NavTab, NotificationItem } from '../types/nexora';
+import { NavTab, NotificationItem, UserProfile } from '../types/nexora';
 import { NexoraLogo } from './NexoraLogo';
+import { Avatar } from './Avatar';
 
 interface NavbarProps {
+  user: UserProfile;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   searchQuery: string;
@@ -24,10 +29,12 @@ interface NavbarProps {
   onMarkAllNotificationsRead: () => void;
   onClickNotification: (notification: NotificationItem) => void;
   unreadMessagesCount: number;
+  pendingInvitationsCount: number;
   onOpenQuickPost: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  user,
   activeTab,
   onSelectTab,
   searchQuery,
@@ -36,6 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onMarkAllNotificationsRead,
   onClickNotification,
   unreadMessagesCount,
+  pendingInvitationsCount,
   onOpenQuickPost,
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
@@ -62,16 +70,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     badge?: number;
   }[] = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'network', label: 'My Network', icon: Users },
+    { id: 'network', label: 'Network', icon: Users, badge: pendingInvitationsCount },
     { id: 'jobs', label: 'Jobs', icon: Briefcase },
-    { id: 'messaging', label: 'Messaging', icon: MessageSquare, badge: unreadMessagesCount },
+    { id: 'events', label: 'Events', icon: Calendar },
+    { id: 'messaging', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
   ];
 
   return (
     <>
       {/* Semantic Top Header Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-800/90">
-        <div className="max-w-[1280px] mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-6">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-5">
           {/* Left Zone: Brand Logo */}
           <button
             type="button"
@@ -86,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Center Zone: Functional Search Bar (Desktop) */}
-          <div className="hidden md:flex flex-1 max-w-[340px] relative">
+          <div className="hidden md:flex flex-1 max-w-[300px] lg:max-w-[330px] relative">
             <Search
               className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -95,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search people, posts, or jobs..."
+              placeholder="Search people, posts, jobs, events..."
               aria-label="Search NEXORA"
               className="w-full h-9 pl-10 pr-8 rounded-lg bg-[#162033] text-sm text-slate-100 placeholder:text-slate-400 border border-slate-700/70 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             />
@@ -111,10 +120,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* Right Zone: Desktop Icon Navigation */}
+          {/* Right Zone: Desktop Connected Webpage Navigation */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-1 lg:gap-2 shrink-0"
+            className="hidden md:flex items-center gap-0.5 lg:gap-1.5 shrink-0"
           >
             {desktopNavItems.map(({ id, label, icon: Icon, badge }) => {
               const isActive = activeTab === id;
@@ -123,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={id}
                   type="button"
                   onClick={() => onSelectTab(id)}
-                  className={`relative flex flex-col items-center justify-center px-3 lg:px-3.5 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                  className={`relative flex flex-col items-center justify-center px-2.5 lg:px-3 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
                     isActive ? 'text-white' : 'text-slate-400 hover:text-slate-100'
                   }`}
                 >
@@ -150,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setNotifOpen((prev) => !prev)}
                 aria-expanded={notifOpen}
                 aria-label={`Notifications${unreadNotifs > 0 ? `, ${unreadNotifs} unread` : ''}`}
-                className={`relative flex flex-col items-center justify-center px-3 lg:px-3.5 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                className={`relative flex flex-col items-center justify-center px-2.5 lg:px-3 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
                   notifOpen ? 'text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
@@ -162,7 +171,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   )}
                 </span>
-                <span>Notifications</span>
+                <span>Alerts</span>
               </button>
 
               {notifOpen && (
@@ -212,11 +221,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            {/* Guidelines / More Tab */}
+            {/* Guidelines Tab */}
             <button
               type="button"
               onClick={() => onSelectTab('guidelines')}
-              className={`relative flex flex-col items-center justify-center px-3 lg:px-3.5 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
+              className={`relative flex flex-col items-center justify-center px-2.5 lg:px-3 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 ${
                 activeTab === 'guidelines' ? 'text-white' : 'text-slate-400 hover:text-slate-100'
               }`}
             >
@@ -226,6 +235,33 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Guidelines</span>
               {activeTab === 'guidelines' && (
                 <span className="absolute bottom-0 left-2 right-2 h-[2.5px] rounded-t-full bg-gradient-to-r from-cyan-400 to-blue-500" />
+              )}
+            </button>
+
+            {/* Connected My Profile Button */}
+            <button
+              type="button"
+              onClick={() => onSelectTab('profile')}
+              aria-label="Open My Profile"
+              className={`relative flex flex-col items-center justify-center pl-2.5 pr-1 h-16 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border-l border-slate-800 ml-1 focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                activeTab === 'profile' || activeTab === 'settings'
+                  ? 'text-white'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Avatar
+                src={user.avatarUrl}
+                alt={user.name}
+                initials={user.initials}
+                tone={user.avatarTone}
+                size="xs"
+                className={`mb-0.5 ring-2 ${
+                  activeTab === 'profile' ? 'ring-cyan-400' : 'ring-slate-700'
+                }`}
+              />
+              <span>Me</span>
+              {(activeTab === 'profile' || activeTab === 'settings') && (
+                <span className="absolute bottom-0 left-2 right-0 h-[2.5px] rounded-t-full bg-gradient-to-r from-cyan-400 to-blue-500" />
               )}
             </button>
           </nav>
@@ -272,7 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search people, posts, or jobs..."
+                placeholder="Search people, posts, jobs, events..."
                 className="w-full h-10 pl-9 pr-8 rounded-lg bg-[#162033] text-sm text-white placeholder:text-slate-400 border border-slate-700 focus:outline-none focus:border-blue-500"
               />
               {searchQuery && (
@@ -289,9 +325,39 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         )}
 
-        {/* Mobile Hamburger Drawer Menu */}
+        {/* Mobile Hamburger Drawer Menu with all Connected Webpages */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-800 bg-[#0F172A] px-4 py-4 space-y-3">
+          <div className="md:hidden border-t border-slate-800 bg-[#0F172A] px-4 py-4 space-y-2.5 max-h-[80vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTab('profile');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3.5 py-3 rounded-lg bg-[#162033] text-slate-100 text-sm font-medium hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <User className="w-4 h-4 text-cyan-400" />
+                My Profile ({user.name})
+              </span>
+              <span className="text-xs text-slate-400">Open</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTab('events');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3.5 py-3 rounded-lg bg-[#162033] text-slate-100 text-sm font-medium hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-blue-400" />
+                Events & Summits
+              </span>
+              <span className="text-xs text-slate-400">Open</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -305,6 +371,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Website Guidelines & Standards
               </span>
               <span className="text-xs text-slate-400">View</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTab('settings');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3.5 py-3 rounded-lg bg-[#162033] text-slate-100 text-sm font-medium hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Settings className="w-4 h-4 text-slate-300" />
+                Account & Preferences
+              </span>
+              <span className="text-xs text-slate-400">Edit</span>
             </button>
 
             <a
@@ -352,7 +433,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
       </header>
 
-      {/* Mobile Fixed Bottom Navigation Bar (<= 56px height to honor 15% mobile sticky cap) */}
+      {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Bottom Navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-[#0B1120]/98 backdrop-blur-md border-t border-slate-800 grid grid-cols-5 items-center px-1"
@@ -371,11 +452,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           type="button"
           onClick={() => onSelectTab('network')}
-          className={`flex flex-col items-center justify-center h-full text-[10px] font-medium cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center h-full text-[10px] font-medium cursor-pointer ${
             activeTab === 'network' ? 'text-blue-400' : 'text-slate-400'
           }`}
         >
-          <Users className="w-5 h-5 mb-0.5" />
+          <span className="relative">
+            <Users className="w-5 h-5 mb-0.5" />
+            {pendingInvitationsCount > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-blue-600 text-[9px] font-bold text-white flex items-center justify-center font-mono-nums">
+                {pendingInvitationsCount}
+              </span>
+            )}
+          </span>
           <span>Network</span>
         </button>
 

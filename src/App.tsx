@@ -1,50 +1,177 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityItem,
+  AppSettings,
+  BusinessEvent,
   BusinessProfile,
   ChatConversation,
   ConnectionStatus,
   FeedPost,
+  IncomingRequest,
   JobListing,
   NavTab,
   NotificationItem,
+  PostPoll,
+  UserProfile,
 } from './types/nexora';
 import {
-  CURRENT_USER,
   INDUSTRY_NEWS,
   INITIAL_ACTIVITIES,
   INITIAL_CONVERSATIONS,
+  INITIAL_EVENTS,
+  INITIAL_INCOMING_REQUESTS,
   INITIAL_JOBS,
   INITIAL_NOTIFICATIONS,
   INITIAL_POSTS,
   INITIAL_PROFILES,
+  INITIAL_SETTINGS,
+  INITIAL_USER,
 } from './data/nexoraData';
 import { Navbar } from './components/Navbar';
 import { LeftSidebar } from './components/LeftSidebar';
 import { FeedView } from './components/FeedView';
 import { RightSidebar } from './components/RightSidebar';
+import { ProfileView } from './components/ProfileView';
 import { NetworkView } from './components/NetworkView';
 import { JobsView } from './components/JobsView';
+import { EventsView } from './components/EventsView';
 import { MessagingView } from './components/MessagingView';
 import { GuidelinesView } from './components/GuidelinesView';
+import { SettingsView } from './components/SettingsView';
 import { ProfileModal } from './components/ProfileModal';
 
+const STORAGE_KEY = 'nexora_platform_state_v2';
+const VALID_TABS: NavTab[] = [
+  'home',
+  'profile',
+  'network',
+  'jobs',
+  'events',
+  'messaging',
+  'guidelines',
+  'settings',
+];
+
+function parseTabFromHash(): NavTab {
+  const cleaned = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase() as NavTab;
+  return VALID_TABS.includes(cleaned) ? cleaned : 'home';
+}
+
+interface PersistedState {
+  user: UserProfile;
+  profiles: BusinessProfile[];
+  incomingRequests: IncomingRequest[];
+  posts: FeedPost[];
+  activities: ActivityItem[];
+  jobs: JobListing[];
+  events: BusinessEvent[];
+  notifications: NotificationItem[];
+  conversations: ChatConversation[];
+  guidelinesAcknowledged: boolean;
+  settings: AppSettings;
+}
+
+function loadSavedState(): Partial<PersistedState> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Partial<PersistedState>;
+  } catch {
+    return {};
+  }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const initialSaved = useMemo(() => loadSavedState(), []);
+
+  const [activeTab, setActiveTab] = useState<NavTab>(() => parseTabFromHash());
   const [searchQuery, setSearchQuery] = useState('');
-  const [profiles, setProfiles] = useState<BusinessProfile[]>(INITIAL_PROFILES);
-  const [posts, setPosts] = useState<FeedPost[]>(INITIAL_POSTS);
-  const [activities, setActivities] = useState<ActivityItem[]>(INITIAL_ACTIVITIES);
-  const [jobs, setJobs] = useState<JobListing[]>(INITIAL_JOBS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
-  const [conversations, setConversations] = useState<ChatConversation[]>(INITIAL_CONVERSATIONS);
+  const [user, setUser] = useState<UserProfile>(() => initialSaved.user || INITIAL_USER);
+  const [profiles, setProfiles] = useState<BusinessProfile[]>(
+    () => initialSaved.profiles || INITIAL_PROFILES
+  );
+  const [incomingRequests, setIncomingRequests] = useState<IncomingRequest[]>(
+    () => initialSaved.incomingRequests || INITIAL_INCOMING_REQUESTS
+  );
+  const [posts, setPosts] = useState<FeedPost[]>(() => initialSaved.posts || INITIAL_POSTS);
+  const [activities, setActivities] = useState<ActivityItem[]>(
+    () => initialSaved.activities || INITIAL_ACTIVITIES
+  );
+  const [jobs, setJobs] = useState<JobListing[]>(() => initialSaved.jobs || INITIAL_JOBS);
+  const [events, setEvents] = useState<BusinessEvent[]>(
+    () => initialSaved.events || INITIAL_EVENTS
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    () => initialSaved.notifications || INITIAL_NOTIFICATIONS
+  );
+  const [conversations, setConversations] = useState<ChatConversation[]>(
+    () => initialSaved.conversations || INITIAL_CONVERSATIONS
+  );
   const [activeChatProfileId, setActiveChatProfileId] = useState<string>('prof-vikram');
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [guidelinesAcknowledged, setGuidelinesAcknowledged] = useState(false);
+  const [guidelinesAcknowledged, setGuidelinesAcknowledged] = useState<boolean>(
+    () => initialSaved.guidelinesAcknowledged ?? false
+  );
+  const [settings, setSettings] = useState<AppSettings>(
+    () => initialSaved.settings || INITIAL_SETTINGS
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  // Sync URL hash navigation for connected webpages (enables browser Back/Forward)
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTab(parseTabFromHash());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigateTo = (tab: NavTab) => {
+    setActiveTab(tab);
+    const targetHash = `#/${tab}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Persist user actions across reloads
+  useEffect(() => {
+    try {
+      const payload: PersistedState = {
+        user,
+        profiles,
+        incomingRequests,
+        posts,
+        activities,
+        jobs,
+        events,
+        notifications,
+        conversations,
+        guidelinesAcknowledged,
+        settings,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [
+    user,
+    profiles,
+    incomingRequests,
+    posts,
+    activities,
+    jobs,
+    events,
+    notifications,
+    conversations,
+    guidelinesAcknowledged,
+    settings,
+  ]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -59,27 +186,32 @@ export default function App() {
   const pushActivity = (description: string) => {
     const newItem: ActivityItem = {
       id: `act-${Date.now()}`,
-      actorName: CURRENT_USER.name,
-      actorAvatar: CURRENT_USER.avatarUrl,
-      actorInitials: CURRENT_USER.initials,
-      actorTone: CURRENT_USER.avatarTone,
+      actorName: user.name,
+      actorAvatar: user.avatarUrl,
+      actorInitials: user.initials,
+      actorTone: user.avatarTone,
       description,
       timestamp: 'Just now',
     };
     setActivities((prev) => [newItem, ...prev]);
   };
 
-  // Dynamic connection count derived from base + newly connected directory profiles
+  // Dynamic connection count
   const connectionCount = useMemo(() => {
-    const initialConnected = INITIAL_PROFILES.filter((p) => p.connectionStatus === 'connected').length;
+    const initialConnected = INITIAL_PROFILES.filter(
+      (p) => p.connectionStatus === 'connected'
+    ).length;
     const currentConnected = profiles.filter((p) => p.connectionStatus === 'connected').length;
-    return CURRENT_USER.baseConnections + (currentConnected - initialConnected);
-  }, [profiles]);
+    return user.baseConnections + (currentConnected - initialConnected);
+  }, [profiles, user.baseConnections]);
 
   const unreadMessagesCount = useMemo(
     () => conversations.reduce((sum, c) => sum + c.unreadCount, 0),
     [conversations]
   );
+
+  const savedPostsCount = useMemo(() => posts.filter((p) => p.savedByMe).length, [posts]);
+  const rsvpedEventsCount = useMemo(() => events.filter((e) => e.rsvped).length, [events]);
 
   const recommendedProfiles = useMemo(
     () => profiles.filter((p) => p.recommended),
@@ -99,11 +231,12 @@ export default function App() {
         post.content.toLowerCase().includes(q) ||
         post.authorName.toLowerCase().includes(q) ||
         post.authorRole.toLowerCase().includes(q) ||
-        (post.articleTitle && post.articleTitle.toLowerCase().includes(q))
+        (post.articleTitle && post.articleTitle.toLowerCase().includes(q)) ||
+        (post.poll && post.poll.question.toLowerCase().includes(q))
     );
   }, [posts, searchQuery]);
 
-  // Connect status cycles cleanly: none -> pending -> connected -> none
+  // Connect status cycles: none -> pending -> connected -> none
   const handleToggleConnect = (profileId: string) => {
     const target = profiles.find((p) => p.id === profileId);
     if (!target) return;
@@ -143,32 +276,83 @@ export default function App() {
     }
   };
 
+  // Accept incoming invitation -> promote to connected directory profile
+  const handleAcceptRequest = (requestId: string) => {
+    const req = incomingRequests.find((r) => r.id === requestId);
+    if (!req) return;
+
+    const newProfile: BusinessProfile = {
+      id: `prof-${req.id}`,
+      name: req.name,
+      designation: req.designation,
+      company: req.company,
+      location: req.location,
+      industry: req.industry,
+      initials: req.initials,
+      avatarTone: req.avatarTone,
+      mutualConnections: req.mutualConnections,
+      totalConnections: 320,
+      connectionStatus: 'connected',
+      bio: `${req.designation} at ${req.company}, based in ${req.location}. Active collaborator across enterprise partnerships and industry forums on NEXORA.`,
+      skills: ['Strategic Partnerships', req.industry, 'Executive Networking'],
+      experience: [
+        {
+          role: req.designation,
+          company: req.company,
+          period: '2022 – Present',
+          summary: `Leading strategic initiatives and B2B expansion at ${req.company}.`,
+        },
+      ],
+    };
+
+    setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
+    setProfiles((prev) => [newProfile, ...prev]);
+    pushActivity(`Accepted ${req.name}'s connection invitation.`);
+    showToast(`${req.name} is now in your network`);
+  };
+
+  const handleDeclineRequest = (requestId: string) => {
+    const req = incomingRequests.find((r) => r.id === requestId);
+    setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
+    if (req) {
+      showToast(`Ignored invitation from ${req.name}`);
+    }
+  };
+
+  // Feed Actions
   const handleCreatePost = (payload: {
     content: string;
     imageUrl?: string;
     articleTitle?: string;
     articleSource?: string;
+    poll?: PostPoll;
   }) => {
     const newPost: FeedPost = {
       id: `post-${Date.now()}`,
-      authorId: CURRENT_USER.id,
-      authorName: CURRENT_USER.name,
-      authorRole: CURRENT_USER.designation,
-      authorAvatar: CURRENT_USER.avatarUrl,
-      authorInitials: CURRENT_USER.initials,
-      authorTone: CURRENT_USER.avatarTone,
+      authorId: user.id,
+      authorName: user.name,
+      authorRole: `${user.designation} at ${user.company}`,
+      authorAvatar: user.avatarUrl,
+      authorInitials: user.initials,
+      authorTone: user.avatarTone,
       timestamp: 'Just now',
       content: payload.content,
       imageUrl: payload.imageUrl,
       articleTitle: payload.articleTitle,
       articleSource: payload.articleSource,
+      poll: payload.poll,
       likes: 1,
       likedByMe: true,
+      savedByMe: false,
       shares: 0,
       comments: [],
     };
     setPosts((prev) => [newPost, ...prev]);
-    pushActivity('You published a new update to the Activity Feed.');
+    pushActivity(
+      payload.poll
+        ? 'You published an executive poll to the Activity Feed.'
+        : 'You published a new update to the Activity Feed.'
+    );
     showToast('Your post is live on the Activity Feed');
   };
 
@@ -194,6 +378,46 @@ export default function App() {
     }
   };
 
+  const handleToggleSavePost = (postId: string) => {
+    const target = posts.find((p) => p.id === postId);
+    if (!target) return;
+    const nextSaved = !target.savedByMe;
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, savedByMe: nextSaved } : p))
+    );
+    showToast(nextSaved ? 'Post saved to your profile bookmarks' : 'Removed from saved posts');
+  };
+
+  const handleDeletePost = (postId: string) => {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    showToast('Post deleted from Activity Feed');
+  };
+
+  const handleVotePoll = (postId: string, optionId: string) => {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId || !post.poll) return post;
+        const previousVote = post.poll.votedOptionId;
+        if (previousVote === optionId) return post;
+
+        return {
+          ...post,
+          poll: {
+            ...post.poll,
+            votedOptionId: optionId,
+            options: post.poll.options.map((opt) => {
+              let delta = 0;
+              if (opt.id === optionId) delta += 1;
+              if (opt.id === previousVote) delta -= 1;
+              return { ...opt, votes: Math.max(0, opt.votes + delta) };
+            }),
+          },
+        };
+      })
+    );
+    showToast('Your poll vote has been recorded');
+  };
+
   const handleAddComment = (postId: string, commentText: string) => {
     const target = posts.find((p) => p.id === postId);
     if (!target) return;
@@ -207,11 +431,11 @@ export default function App() {
                 ...p.comments,
                 {
                   id: `c-${Date.now()}`,
-                  authorName: CURRENT_USER.name,
-                  authorRole: CURRENT_USER.designation,
-                  authorAvatar: CURRENT_USER.avatarUrl,
-                  authorInitials: CURRENT_USER.initials,
-                  authorTone: CURRENT_USER.avatarTone,
+                  authorName: user.name,
+                  authorRole: user.designation,
+                  authorAvatar: user.avatarUrl,
+                  authorInitials: user.initials,
+                  authorTone: user.avatarTone,
                   text: commentText,
                   timestamp: 'Just now',
                 },
@@ -228,11 +452,12 @@ export default function App() {
       prev.map((p) => (p.id === postId ? { ...p, shares: p.shares + 1 } : p))
     );
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${window.location.origin}/#post-${postId}`).catch(() => {});
+      navigator.clipboard.writeText(`${window.location.origin}/#/home`).catch(() => {});
     }
     showToast('Post link copied and shared');
   };
 
+  // Messaging Actions
   const handleOpenChatWithProfile = (profile: BusinessProfile, prefillMessage?: string) => {
     setConversations((prev) => {
       const existing = prev.find((c) => c.profileId === profile.id);
@@ -275,7 +500,7 @@ export default function App() {
                 {
                   id: `m-${Date.now()}`,
                   sender: 'them',
-                  text: `Hello Aarav! Thanks for reaching out on NEXORA. How can we collaborate?`,
+                  text: `Hello ${user.name.split(' ')[0]}! Thanks for connecting on NEXORA. How can we collaborate?`,
                   timestamp: 'Just now',
                 },
               ],
@@ -285,7 +510,7 @@ export default function App() {
     });
 
     setActiveChatProfileId(profile.id);
-    setActiveTab('messaging');
+    navigateTo('messaging');
   };
 
   const handleSendPostToChat = (post: FeedPost) => {
@@ -324,6 +549,30 @@ export default function App() {
           : c
       )
     );
+
+    const recipient = profiles.find((p) => p.id === profileId);
+    if (recipient) {
+      window.setTimeout(() => {
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.profileId === profileId
+              ? {
+                  ...c,
+                  messages: [
+                    ...c.messages,
+                    {
+                      id: `m-reply-${Date.now()}`,
+                      sender: 'them',
+                      text: `Thanks for the message, ${user.name.split(' ')[0]}! Let’s schedule a quick call later this week to discuss this further.`,
+                      timestamp: 'Just now',
+                    },
+                  ],
+                }
+              : c
+          )
+        );
+      }, 1100);
+    }
   };
 
   const handleSelectConversation = (profileId: string) => {
@@ -333,6 +582,7 @@ export default function App() {
     );
   };
 
+  // Jobs Actions
   const handleApplyJob = (jobId: string, _note: string) => {
     const target = jobs.find((j) => j.id === jobId);
     if (!target) return;
@@ -349,6 +599,98 @@ export default function App() {
     showToast(target.saved ? 'Removed role from saved jobs' : 'Saved role for later');
   };
 
+  const handleCreateJob = (payload: Omit<JobListing, 'id' | 'postedAt' | 'applied' | 'saved'>) => {
+    const newJob: JobListing = {
+      ...payload,
+      id: `job-${Date.now()}`,
+      postedAt: 'Just now',
+      applied: false,
+      saved: false,
+    };
+    setJobs((prev) => [newJob, ...prev]);
+    pushActivity(`Posted a new job opening: ${newJob.title} at ${newJob.company}.`);
+    showToast(`Job opening published for ${newJob.company}`);
+  };
+
+  // Events Actions
+  const handleToggleRsvp = (eventId: string) => {
+    const target = events.find((e) => e.id === eventId);
+    if (!target) return;
+    const nextRsvp = !target.rsvped;
+
+    setEvents((prev) =>
+      prev.map((e) =>
+        e.id === eventId
+          ? {
+              ...e,
+              rsvped: nextRsvp,
+              attendees: nextRsvp ? e.attendees + 1 : Math.max(0, e.attendees - 1),
+            }
+          : e
+      )
+    );
+
+    if (nextRsvp) {
+      pushActivity(`Registered for ${target.title}.`);
+      showToast(`RSVP confirmed for ${target.title}`);
+    } else {
+      showToast(`Canceled RSVP for ${target.title}`);
+    }
+  };
+
+  const handleCreateEvent = (payload: Omit<BusinessEvent, 'id' | 'attendees' | 'rsvped'>) => {
+    const newEvent: BusinessEvent = {
+      ...payload,
+      id: `evt-${Date.now()}`,
+      attendees: 1,
+      rsvped: true,
+    };
+    setEvents((prev) => [newEvent, ...prev]);
+    pushActivity(`Hosted a new business event: ${newEvent.title}.`);
+    showToast(`Event "${newEvent.title}" is now live`);
+  };
+
+  // Profile & Settings Actions
+  const handleUpdateUser = (updated: UserProfile) => {
+    setUser(updated);
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.authorId === updated.id
+          ? {
+              ...p,
+              authorName: updated.name,
+              authorRole: `${updated.designation} at ${updated.company}`,
+              authorInitials: updated.initials,
+            }
+          : p
+      )
+    );
+    pushActivity('You updated your NEXORA executive profile.');
+    showToast('Profile updated across NEXORA');
+  };
+
+  const handleResetDemoData = () => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setUser(INITIAL_USER);
+    setProfiles(INITIAL_PROFILES);
+    setIncomingRequests(INITIAL_INCOMING_REQUESTS);
+    setPosts(INITIAL_POSTS);
+    setActivities(INITIAL_ACTIVITIES);
+    setJobs(INITIAL_JOBS);
+    setEvents(INITIAL_EVENTS);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    setConversations(INITIAL_CONVERSATIONS);
+    setGuidelinesAcknowledged(false);
+    setSettings(INITIAL_SETTINGS);
+    setSearchQuery('');
+    showToast('Default presentation demo data restored');
+  };
+
+  // Notification & Selection Handlers
   const handleMarkAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };
@@ -357,10 +699,14 @@ export default function App() {
     setNotifications((prev) =>
       prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
     );
-    setActiveTab(item.targetTab);
+    navigateTo(item.targetTab);
   };
 
   const handleSelectProfileById = (profileId: string) => {
+    if (profileId === user.id) {
+      navigateTo('profile');
+      return;
+    }
     const match = profiles.find((p) => p.id === profileId);
     if (match) {
       setSelectedProfileId(match.id);
@@ -368,24 +714,26 @@ export default function App() {
   };
 
   const handleOpenQuickPost = () => {
-    setActiveTab('home');
+    navigateTo('home');
     window.setTimeout(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       composerInputRef.current?.focus();
-    }, 60);
+    }, 80);
   };
 
   return (
     <div className="min-h-screen bg-[#0B1120] flex flex-col">
       <Navbar
+        user={user}
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={navigateTo}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         notifications={notifications}
         onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
         onClickNotification={handleClickNotification}
         unreadMessagesCount={unreadMessagesCount}
+        pendingInvitationsCount={incomingRequests.length}
         onOpenQuickPost={handleOpenQuickPost}
       />
 
@@ -394,20 +742,28 @@ export default function App() {
         {activeTab === 'home' && (
           <div className="nexora-dashboard-grid">
             <LeftSidebar
+              user={user}
               connectionCount={connectionCount}
+              savedPostsCount={savedPostsCount}
+              rsvpedEventsCount={rsvpedEventsCount}
+              showActivity={settings.showActivityStatus}
               profiles={profiles}
               activities={activities}
-              onOpenNetwork={() => setActiveTab('network')}
+              onNavigate={navigateTo}
               onSelectProfile={(profile) => setSelectedProfileId(profile.id)}
             />
 
             <FeedView
+              user={user}
               posts={filteredPosts}
               profiles={profiles}
               searchQuery={searchQuery}
               composerInputRef={composerInputRef}
               onCreatePost={handleCreatePost}
               onToggleLike={handleToggleLike}
+              onToggleSavePost={handleToggleSavePost}
+              onDeletePost={handleDeletePost}
+              onVotePoll={handleVotePoll}
               onAddComment={handleAddComment}
               onSharePost={handleSharePost}
               onSendPostToChat={handleSendPostToChat}
@@ -424,12 +780,31 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'profile' && (
+          <ProfileView
+            user={user}
+            connectionCount={connectionCount}
+            posts={posts}
+            jobs={jobs}
+            events={events}
+            profiles={profiles}
+            onUpdateUser={handleUpdateUser}
+            onNavigate={navigateTo}
+            onSelectProfile={(profile) => setSelectedProfileId(profile.id)}
+            onDeletePost={handleDeletePost}
+            onToggleSavePost={handleToggleSavePost}
+          />
+        )}
+
         {activeTab === 'network' && (
           <NetworkView
             profiles={profiles}
+            incomingRequests={incomingRequests}
             connectionCount={connectionCount}
             searchQuery={searchQuery}
             onToggleConnect={handleToggleConnect}
+            onAcceptRequest={handleAcceptRequest}
+            onDeclineRequest={handleDeclineRequest}
             onSelectProfile={(profile) => setSelectedProfileId(profile.id)}
             onMessageProfile={(profile) => handleOpenChatWithProfile(profile)}
             onClearSearch={() => setSearchQuery('')}
@@ -438,10 +813,22 @@ export default function App() {
 
         {activeTab === 'jobs' && (
           <JobsView
+            user={user}
             jobs={jobs}
             searchQuery={searchQuery}
             onApplyJob={handleApplyJob}
             onToggleSaveJob={handleToggleSaveJob}
+            onCreateJob={handleCreateJob}
+            onClearSearch={() => setSearchQuery('')}
+          />
+        )}
+
+        {activeTab === 'events' && (
+          <EventsView
+            events={events}
+            searchQuery={searchQuery}
+            onToggleRsvp={handleToggleRsvp}
+            onCreateEvent={handleCreateEvent}
             onClearSearch={() => setSearchQuery('')}
           />
         )}
@@ -452,6 +839,7 @@ export default function App() {
             profiles={profiles}
             activeProfileId={activeChatProfileId}
             onSelectConversation={handleSelectConversation}
+            onStartConversation={(profile) => handleOpenChatWithProfile(profile)}
             onSendMessage={handleSendMessage}
             onOpenProfile={(profile) => setSelectedProfileId(profile.id)}
           />
@@ -467,40 +855,73 @@ export default function App() {
             }}
           />
         )}
+
+        {activeTab === 'settings' && (
+          <SettingsView
+            settings={settings}
+            onUpdateSettings={(next) => {
+              setSettings(next);
+              showToast('Preferences saved');
+            }}
+            onResetDemoData={handleResetDemoData}
+            onNavigate={navigateTo}
+          />
+        )}
       </main>
 
-      {/* Quiet Semantic Footer */}
+      {/* Quiet Semantic Footer Linking All Connected Webpages */}
       <footer className="hidden md:block border-t border-slate-800/80 py-6 mt-auto">
         <div className="max-w-[1280px] mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
           <p>© 2026 NEXORA Business Network. All rights reserved.</p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
-              onClick={() => setActiveTab('home')}
+              onClick={() => navigateTo('home')}
               className="hover:text-slate-200 transition-colors cursor-pointer"
             >
               Feed
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('network')}
+              onClick={() => navigateTo('profile')}
+              className="hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              My Profile
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('network')}
               className="hover:text-slate-200 transition-colors cursor-pointer"
             >
               Directory
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('jobs')}
+              onClick={() => navigateTo('jobs')}
               className="hover:text-slate-200 transition-colors cursor-pointer"
             >
-              Careers
+              Jobs
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('guidelines')}
+              onClick={() => navigateTo('events')}
               className="hover:text-slate-200 transition-colors cursor-pointer"
             >
-              Community Guidelines
+              Events
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('guidelines')}
+              className="hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              Guidelines
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('settings')}
+              className="hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              Preferences
             </button>
             <a
               href="/nexora-standalone.html"

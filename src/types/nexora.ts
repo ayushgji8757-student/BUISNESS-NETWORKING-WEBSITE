@@ -1,8 +1,34 @@
-export type NavTab = 'home' | 'network' | 'jobs' | 'messaging' | 'guidelines';
+export type NavTab =
+  | 'home'
+  | 'profile'
+  | 'network'
+  | 'jobs'
+  | 'events'
+  | 'messaging'
+  | 'guidelines'
+  | 'settings';
 
 export type ConnectionStatus = 'none' | 'pending' | 'connected';
 
 export type IndustryCategory = 'All' | 'Tech & SaaS' | 'Finance' | 'Marketing' | 'Leadership';
+
+export type EventFormat = 'All' | 'In-Person' | 'Virtual';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  designation: string;
+  company: string;
+  location: string;
+  bio: string;
+  skills: string[];
+  avatarUrl: string;
+  initials: string;
+  avatarTone: string;
+  baseConnections: number;
+  openToCollaborate: boolean;
+  openStatusLabel: string;
+}
 
 export interface ExperienceItem {
   role: string;
@@ -30,6 +56,32 @@ export interface BusinessProfile {
   recommended?: boolean;
 }
 
+export interface IncomingRequest {
+  id: string;
+  name: string;
+  designation: string;
+  company: string;
+  location: string;
+  industry: Exclude<IndustryCategory, 'All'>;
+  initials: string;
+  avatarTone: string;
+  mutualConnections: number;
+  note: string;
+  sentAt: string;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+  votes: number;
+}
+
+export interface PostPoll {
+  question: string;
+  options: PollOption[];
+  votedOptionId?: string;
+}
+
 export interface PostComment {
   id: string;
   authorName: string;
@@ -55,8 +107,10 @@ export interface FeedPost {
   imageCaption?: string;
   articleTitle?: string;
   articleSource?: string;
+  poll?: PostPoll;
   likes: number;
   likedByMe: boolean;
+  savedByMe?: boolean;
   shares: number;
   comments: PostComment[];
 }
@@ -88,6 +142,7 @@ export interface JobListing {
   location: string;
   workMode: 'Hybrid' | 'On-site' | 'Remote';
   salaryRange: string;
+  minSalaryLpa: number;
   experience: string;
   postedAt: string;
   department: string;
@@ -95,6 +150,21 @@ export interface JobListing {
   requirements: string[];
   applied: boolean;
   saved: boolean;
+}
+
+export interface BusinessEvent {
+  id: string;
+  title: string;
+  organizer: string;
+  date: string;
+  time: string;
+  location: string;
+  format: Exclude<EventFormat, 'All'>;
+  topic: string;
+  attendees: number;
+  rsvped: boolean;
+  description: string;
+  speaker: string;
 }
 
 export interface NotificationItem {
@@ -117,4 +187,12 @@ export interface ChatConversation {
   profileId: string;
   unreadCount: number;
   messages: ChatMessage[];
+}
+
+export interface AppSettings {
+  profileVisibility: 'Public' | 'Connections Only';
+  jobAlerts: boolean;
+  eventReminders: boolean;
+  weeklyDigest: boolean;
+  showActivityStatus: boolean;
 }
