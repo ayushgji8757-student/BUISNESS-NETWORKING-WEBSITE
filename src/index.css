@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --nexora-canvas: #0b1120;
+    --nexora-nav: #0b1120;
+    --nexora-surface: #ffffff;
+    --nexora-accent: #2563eb;
+    --nexora-accent-hover: #1d4ed8;
+    --nexora-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%);
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--nexora-canvas);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--nexora-canvas);
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-mono-nums {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Signature NEXORA cyan-to-purple gradient surface */
+.nexora-banner-gradient {
+  background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%);
+}
+
+/* Subtle dark scrollbar matching deep navy canvas */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1120;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Desktop 3-Column CSS Grid & Mobile Responsive Transition */
+.nexora-dashboard-grid {
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr) 304px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .nexora-dashboard-grid {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+  .nexora-right-rail {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nexora-dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .nexora-left-rail {
+    display: none;
+  }
+  .nexora-right-rail {
+    grid-column: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

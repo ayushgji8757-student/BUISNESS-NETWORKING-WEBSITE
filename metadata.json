@@ -1,0 +1,8 @@
+{
+  "name": "NEXORA",
+  "description": "NEXORA — Responsive business networking web application with an interactive activity feed, executive directory, corporate job board, messaging, and community guidelines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
